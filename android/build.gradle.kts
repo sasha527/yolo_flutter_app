@@ -1,3 +1,7 @@
+plugins {
+    id("com.google.gms.google-services") apply false
+}
+
 allprojects {
     repositories {
         google()
@@ -5,6 +9,7 @@ allprojects {
     }
 }
 
+// твій код нижче...
 val newBuildDir: Directory =
     rootProject.layout.buildDirectory
         .dir("../../build")
@@ -15,6 +20,7 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
+
 subprojects {
     project.evaluationDependsOn(":app")
 }

@@ -1,15 +1,16 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
 import 'preview_screen.dart';
-import '../services/yolo_service.dart';
-import '../widgets/bounding_box_widget.dart';
 
 class CameraScreen extends StatefulWidget {
-  const CameraScreen({super.key});
+  final String selectedModel;
+  const CameraScreen({super.key, required this.selectedModel});
 
   @override
   State<CameraScreen> createState() => _CameraScreenState();
@@ -17,9 +18,6 @@ class CameraScreen extends StatefulWidget {
 
 class _CameraScreenState extends State<CameraScreen> {
   CameraController? _cameraController;
-  bool _isDetecting = false;
-
-  List<BoundingBox> _boxes = [];
 
   @override
   void initState() {
@@ -29,6 +27,7 @@ class _CameraScreenState extends State<CameraScreen> {
 
   Future<void> _initCamera() async {
     final cameras = await availableCameras();
+
     final backCamera = cameras.firstWhere(
       (cam) => cam.lensDirection == CameraLensDirection.back,
       orElse: () => cameras.first,
@@ -36,28 +35,28 @@ class _CameraScreenState extends State<CameraScreen> {
 
     _cameraController = CameraController(
       backCamera,
-      ResolutionPreset.medium,
+      ResolutionPreset.max,
       enableAudio: false,
+      imageFormatGroup: ImageFormatGroup.jpeg,
     );
 
     await _cameraController!.initialize();
 
-    // ⬇️ Стартуємо стрім YOLO
-    _cameraController!.startImageStream((CameraImage img) async {
-      if (_isDetecting) return;
-      _isDetecting = true;
+    // 📝 Логи
+    final preview = _cameraController!.value.previewSize;
+    final desc = _cameraController!.description;
 
-      try {
-        _boxes = await YOLOService.analyzeLiveCamera(img);
-        if (mounted) setState(() {});
-      } catch (e) {
-        debugPrint("Помилка YOLO: $e");
-      }
-
-      _isDetecting = false;
-    });
+    print('[CAM] Selected camera: ${desc.name}');
+    print('[CAM] Preview: ${preview?.width} x ${preview?.height}');
+    print('[CAM] Photo resolution = FULL sensor');
 
     if (mounted) setState(() {});
+  }
+
+  Future<ui.Image> _decode(Uint8List bytes) {
+    final c = Completer<ui.Image>();
+    ui.decodeImageFromList(bytes, c.complete);
+    return c.future;
   }
 
   @override
@@ -66,20 +65,32 @@ class _CameraScreenState extends State<CameraScreen> {
     super.dispose();
   }
 
-  Future<void> _takePicture() async {
-    if (_cameraController == null || !_cameraController!.value.isInitialized) return;
+  Future<void> _takePhoto() async {
+    final cam = _cameraController;
+    if (cam == null || !cam.value.isInitialized) return;
 
-    final XFile picture = await _cameraController!.takePicture();
+    final XFile picture = await cam.takePicture();
     final file = File(picture.path);
+
+    
+    final bytes = await file.readAsBytes();
+    try {
+      final decoded = await _decode(bytes);
+      print('[CAM] Saved photo: ${decoded.width} x ${decoded.height}, '
+          '${(bytes.length / 1024).toStringAsFixed(1)} KB');
+    } catch (_) {
+      print('[CAM] Saved photo (decode failed)');
+    }
 
     if (!mounted) return;
 
-    await Navigator.push(
+    Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => PreviewScreen(
           file: file,
           isVideo: false,
+          selectedModel: widget.selectedModel, 
         ),
       ),
     );
@@ -87,8 +98,8 @@ class _CameraScreenState extends State<CameraScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_cameraController == null ||
-        !_cameraController!.value.isInitialized) {
+    final cam = _cameraController;
+    if (cam == null || !cam.value.isInitialized) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );
@@ -98,22 +109,19 @@ class _CameraScreenState extends State<CameraScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          CameraPreview(_cameraController!),
+          CameraPreview(cam),
 
-          // ⬇️ bounding boxes
-          BoundingBoxWidget(objects: _boxes),
-
-          // кнопка зробити фото
+         
           Positioned(
             bottom: 30,
-            left: MediaQuery.of(context).size.width / 2 - 30,
+            left: MediaQuery.of(context).size.width / 2 - 35,
             child: FloatingActionButton(
-              onPressed: _takePicture,
+              onPressed: _takePhoto,
               child: const Icon(Icons.camera_alt),
             ),
           ),
 
-          // кнопка назад
+          
           Positioned(
             top: 50,
             left: 20,

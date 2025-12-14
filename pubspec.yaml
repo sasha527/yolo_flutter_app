@@ -10,32 +10,28 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  
+  flutter_localizations:
+    sdk: flutter
 
+  intl: ^0.20.2
+  
+  shared_preferences: ^2.3.0
+  firebase_core: ^3.0.0
+  firebase_auth: ^5.0.0
+  google_sign_in: ^6.2.1
+  url_launcher: ^6.2.5
   cupertino_icons: ^1.0.8
   flutter_svg: ^1.1.6
   shimmer: ^2.0.0
-
-  # CAMERA
+  share_plus: ^7.2.1
   camera: ^0.10.5+9
-
-  # PICKERS
   image_picker: ^0.8.7+5
-  
-
-  # IMAGE PROCESSING
-  image: 3.3.0
-
-  # VIDEO PLAYER
+  image: ^3.3.0
   video_player: ^2.8.6
-
-  # PATHS
   path: ^1.9.0
-  path_provider: 2.0.14
-
-  # YOLO — TFLITE
+  path_provider: ^2.1.0
   tflite_flutter: ^0.10.4
-
-  # OPTIONAL (STATE MGMT)
   provider: ^6.1.2
 
 dev_dependencies:
@@ -45,8 +41,16 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
 
   assets:
     - lib/screens/images/square_background/firework.png
     - lib/screens/images_svg/binocular.svg
-    - assets/models/
+    - assets/models/yolov5s_f16.tflite
+    - assets/models/yolov5s_fp32_backup.tflite
+    - assets/models/yolov8n_fp16.tflite
+ 
+
+dependency_overrides:
+  tflite_flutter:
+    path: ./tflite_fix/

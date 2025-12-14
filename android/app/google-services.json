@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "441647972368",
+    "project_id": "objectify-yolo-new",
+    "storage_bucket": "objectify-yolo-new.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:441647972368:android:e56899574bc765bf7b8a95",
+        "android_client_info": {
+          "package_name": "com.example.yolo_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "441647972368-f49i3i8d41lvqck1rm7vaaj73a629tku.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.yolo_app",
+            "certificate_hash": "c5bf1bb9f24cc7bdea5bd57842235ee859c29622"
+          }
+        },
+        {
+          "client_id": "441647972368-atpn9roiu0udquejugdt181ffrq68a57.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKJ0aaLxUnra4uodFLQW6h-nb4jkdDxSA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "441647972368-atpn9roiu0udquejugdt181ffrq68a57.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

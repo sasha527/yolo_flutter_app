@@ -1,9 +1,15 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:yolo_app/screens/settings_screen.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:yolo_app/screens/settings_screen.dart';
 import 'package:yolo_app/screens/gallery_screen.dart';
 import 'package:yolo_app/screens/camera_screen.dart';
+import 'package:yolo_app/screens/boards_screen.dart';
+import 'package:yolo_app/auth/auth_entry_screen.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -13,57 +19,62 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
-  final List<List<String>> _hints = [
-    [
-      "Щоб розпочати — оберіть дію.",
-      "Можна використати камеру або завантажити файл."
-    ],
-    [
-      "Натисніть на іконку, щоб вибрати режим.",
-      "Інтернет не потрібен для розпізнавання!"
-    ],
-  ];
 
+  
+  final List<List<String>> _hints = [
+    ["Щоб розпочати — оберіть дію.", "Можна використати камеру або завантажити файл."],
+    ["Натисніть на іконку, щоб вибрати режим.", "Інтернет не потрібен для розпізнавання!"],
+  ];
   int _hintIdx = 0;
 
-  // --- Animations ---
+  
   late AnimationController _appearCtrl;
   late Animation<double> _fadeMain;
   late Animation<Offset> _slideButtons;
 
+  
+  String _selectedModel = "yolov5";   
+
   @override
   void initState() {
     super.initState();
+    _loadSelectedModel();
 
     _appearCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
 
-    _fadeMain = CurvedAnimation(
-      parent: _appearCtrl,
-      curve: Curves.easeOut,
-    );
+    _fadeMain = CurvedAnimation(parent: _appearCtrl, curve: Curves.easeOut);
 
     _slideButtons = Tween<Offset>(
       begin: const Offset(0, 0.25),
       end: Offset.zero,
     ).animate(
-      CurvedAnimation(
-        parent: _appearCtrl,
-        curve: Curves.easeOutBack,
-      ),
+      CurvedAnimation(parent: _appearCtrl, curve: Curves.easeOutBack),
     );
 
     _appearCtrl.forward();
 
-    // cycling hints
     Future.doWhile(() async {
       await Future.delayed(const Duration(seconds: 10));
       if (!mounted) return false;
       setState(() => _hintIdx = (_hintIdx + 1) % _hints.length);
       return true;
     });
+  }
+
+  Future<void> _loadSelectedModel() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _selectedModel = prefs.getString("selected_model") ?? "yolov5";
+    });
+  }
+
+  Future<void> _saveSelectedModel(String model) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString("selected_model", model);
+    setState(() => _selectedModel = model);
   }
 
   @override
@@ -74,8 +85,6 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    const brown = Color(0xFF5E4637);
-
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: FadeTransition(
@@ -83,15 +92,15 @@ class _HomeScreenState extends State<HomeScreen>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Background gradient
+            
             Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Color(0xFFFFC4A3), // теплий кораловий
-                    Color(0xFFFF9D7F), // насичений персиковий
-                    Color(0xFFFFE07A), // світлий жовто-оранжевий
-                    Color(0xFFFFC47B), // м’який золотистий
+                    Color(0xFF5A1F30),
+                    Color(0xFF7A2F3A),
+                    Color(0xFF2D3A7A),
+                    Color(0xFF1E2A5A),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -99,11 +108,10 @@ class _HomeScreenState extends State<HomeScreen>
               ),
             ),
 
-            // light texture
             IgnorePointer(
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 0.7, sigmaY: 0.7),
-                child: Container(color: Colors.black.withOpacity(0.015)),
+                child: Container(color: Colors.black.withOpacity(0.03)),
               ),
             ),
 
@@ -113,17 +121,16 @@ class _HomeScreenState extends State<HomeScreen>
                   return SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     child: ConstrainedBox(
-                      constraints:
-                          BoxConstraints(minHeight: constraints.maxHeight),
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+
                           const SizedBox(height: 18),
 
-                          // TOP BAR
+                          
                           Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 24.0),
+                            padding: const EdgeInsets.symmetric(horizontal: 24.0),
                             child: Row(
                               children: [
                                 const Text(
@@ -131,35 +138,31 @@ class _HomeScreenState extends State<HomeScreen>
                                   style: TextStyle(
                                     fontWeight: FontWeight.w900,
                                     fontSize: 26,
-                                    color: Color(0xff33415C),
-                                    letterSpacing: 0.5,
+                                    color: Colors.white,
+                                    letterSpacing: 0.6,
                                   ),
                                 ),
                                 const Spacer(),
                                 IconButton(
-                                  icon: const Icon(
-                                      Icons.record_voice_over_rounded,
-                                      color: brown,
-                                      size: 28),
-                                  onPressed: () {},
+                                  icon: const Icon(Icons.settings_rounded,
+                                      color: Colors.white, size: 27),
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => const SettingsScreen(),
+                                      ),
+                                    );
+                                  },
                                   splashRadius: 22,
                                 ),
-                            IconButton(
-                              icon: const Icon(Icons.settings_rounded, color: Color(0xFF5E4637), size: 27),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                                );
-                              },
-                              splashRadius: 22,
-                            ),
                               ],
                             ),
                           ),
 
-                          // HINTS
                           const SizedBox(height: 60),
+
+                          
                           Center(
                             child: AnimatedSwitcher(
                               duration: const Duration(milliseconds: 550),
@@ -168,22 +171,11 @@ class _HomeScreenState extends State<HomeScreen>
                                 mainHint: _hints[_hintIdx][0],
                                 subHint: _hints[_hintIdx][1],
                               ),
-                              transitionBuilder: (child, animation) =>
-                                  FadeTransition(
-                                opacity: animation,
-                                child: SlideTransition(
-                                  position: Tween<Offset>(
-                                    begin: const Offset(0, 0.07),
-                                    end: Offset.zero,
-                                  ).animate(animation),
-                                  child: child,
-                                ),
-                              ),
                             ),
                           ),
 
-                          // "Оберіть дію"
                           const SizedBox(height: 170),
+
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 24),
                             child: Text(
@@ -191,108 +183,92 @@ class _HomeScreenState extends State<HomeScreen>
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 15,
-                                color: brown,
+                                color: Colors.white,
                               ),
                             ),
                           ),
 
-                          // MAIN BUTTONS
-                          const SizedBox(height: 26),
+                          const SizedBox(height: 18),
+
                           Center(
                             child: SlideTransition(
                               position: _slideButtons,
                               child: Stack(
                                 alignment: Alignment.center,
                                 children: [
-                                  // Шар зі shimmer ефектом (під кнопками)
+                                 
                                   Shimmer.fromColors(
-                                    baseColor: Colors.white.withOpacity(0.85),
-                                    highlightColor: Colors.white.withOpacity(0.5),
+                                    baseColor: Colors.white.withOpacity(0.25),
+                                    highlightColor: Colors.white.withOpacity(0.45),
                                     period: const Duration(seconds: 3),
                                     child: Container(
-                                      width: 360, // підлаштуй відповідно до контейнера
-                                      height: 160, // приблизна висота контейнера
+                                      width: 380,
+                                      height: 180,
                                       decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.96),
+                                        color: Colors.white.withOpacity(0.12),
                                         borderRadius: BorderRadius.circular(38),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withOpacity(0.06),
-                                            blurRadius: 22,
-                                            offset: const Offset(0, 9),
-                                          ),
-                                        ],
                                       ),
                                     ),
                                   ),
-                                  // Основний контейнер з кнопками (без фону)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 28,
-                                    horizontal: 42,
-                                  ),
-                                  color: Colors.transparent,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      // 📸 КАМЕРА
-                                      _SmallBrownActionButton(
-                                        gradient: const LinearGradient(
-                                          colors: [Color(0xFFFFA493), Color(0xFFFF6C7A)],
+
+                                  
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 28, horizontal: 42),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        
+                                        _SmallBrownActionButton(
+                                          size: 120,
+                                          gradient: const LinearGradient(
+                                            colors: [
+                                              Color(0xFFE06666),
+                                              Color(0xFF9E2A2B),
+                                            ],
+                                          ),
+                                          icon: Icons.photo_camera_rounded,
+                                          label: "Камера",
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) => CameraScreen(
+                                                  selectedModel: _selectedModel,
+                                                ),
+                                              ),
+                                            );
+                                          },
                                         ),
-                                        icon: Icons.photo_camera_rounded,
-                                        label: "Камера",
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) => const CameraScreen(),
-                                            ),
-                                          );
-                                        },
-                                      ),
 
-                                      const SizedBox(width: 30),
+                                        const SizedBox(width: 45),
 
-                                      // 🖼️ ФОТО
-                                      _SmallBrownActionButton(
-                                        gradient: const LinearGradient(
-                                          colors: [Color(0xFFB2EBF2), Color(0xFF60A6F9)],
+                                       
+                                        _SmallBrownActionButton(
+                                          size: 120,
+                                          gradient: const LinearGradient(
+                                            colors: [
+                                              Color(0xFF9FD1FF),
+                                              Color(0xFF5A7FFF),
+                                            ],
+                                          ),
+                                          icon: Icons.photo_library_rounded,
+                                          label: "Фото",
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) => GalleryScreen(
+                                                  mode: GalleryMode.photo,
+                                                  selectedModel: _selectedModel,
+                                                ),
+                                              ),
+                                            );
+                                          },
                                         ),
-                                        icon: Icons.photo_library_rounded,
-                                        label: "Фото",
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) => const GalleryScreen(mode: GalleryMode.photo),
-                                            ),
-                                          );
-                                        },
-                                      ),
-
-                                      const SizedBox(width: 30),
-
-                                      // 🎥 ВІДЕО
-                                      _SmallBrownActionButton(
-                                        gradient: const LinearGradient(
-                                          colors: [Color(0xFFD3A6FF), Color(0xFF7777FF)],
-                                        ),
-                                        icon: Icons.videocam_rounded,
-                                        label: "Відео",
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) => const GalleryScreen(mode: GalleryMode.video),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                )
-
+                                      ],
+                                    ),
+                                  )
                                 ],
                               ),
                             ),
@@ -300,7 +276,132 @@ class _HomeScreenState extends State<HomeScreen>
 
                           const SizedBox(height: 45),
 
-                          // --- YOLO MODELS TITLE ---
+                          
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 24),
+                            child: Text(
+                              "Мої колекції",
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          Center(
+                            child: GestureDetector(
+                              onTap: () async {
+                                final user = FirebaseAuth.instance.currentUser;
+
+                                if (user == null) {
+                                  final goLogin = await showDialog<bool>(
+                                    context: context,
+                                    builder: (_) => AlertDialog(
+                                      title: const Text("Потрібен вхід"),
+                                      content: const Text(
+                                          "Щоб переглядати та створювати колекції — увійдіть у свій акаунт."),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context, false),
+                                          child: const Text("Скасувати"),
+                                        ),
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context, true),
+                                          child: const Text("Увійти"),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+
+                                  if (goLogin == true) {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) =>
+                                              const AuthEntryScreen()),
+                                    );
+                                  }
+
+                                  return;
+                                }
+
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) => const BoardsScreen()),
+                                );
+                              },
+                              child: Container(
+                                width: 380,
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: 22, horizontal: 26),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.14),
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 54,
+                                      height: 54,
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            Color(0xFFB84A4A),
+                                            Color(0xFFE6734A),
+                                          ],
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.folder_copy_rounded,
+                                        color: Colors.white,
+                                        size: 30,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 22),
+                                    const Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          "Колекції аналізів",
+                                          style: TextStyle(
+                                            fontSize: 17,
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        SizedBox(height: 4),
+                                        Text(
+                                          "Перегляд фото та детекцій",
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: Color(0xFFCFCFCF),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const Spacer(),
+                                    const Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 35),
+
+                         
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 24),
                             child: Text(
@@ -308,51 +409,51 @@ class _HomeScreenState extends State<HomeScreen>
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 15,
-                                color: brown,
+                                color: Colors.white,
                               ),
                             ),
                           ),
 
                           const SizedBox(height: 20),
 
-                          // --- YOLO GRID (Wrap like InShot) ---
                           Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: Wrap(
                               spacing: 6,
                               runSpacing: 12,
-                              alignment: WrapAlignment.start,
                               children: [
                                 _ModelTile(
-                                  label: "Nano",
+                                  modelId: "yolov5",
+                                  label: "YOLOv5",
+                                  selectedModel: _selectedModel,
                                   gradient: const LinearGradient(
-                                    colors: [Color(0xFFFF8A75), Color(0xFFFF4A31)], // відтінки більш насичені
+                                    colors: [Color(0xFFFF8A75), Color(0xFFFF4A31)],
                                   ),
+                                  onTap: () => _saveSelectedModel("yolov5"),
                                 ),
                                 _ModelTile(
-                                  label: "Small",
+                                  modelId: "yolov8",
+                                  label: "YOLOv8",
+                                  selectedModel: _selectedModel,
                                   gradient: const LinearGradient(
-                                    colors: [Color(0xFFB5E8FF), Color(0xFF7AB8FF)],
+                                    colors: [Color(0xFF9FD1FF), Color(0xFF5A7FFF)],
                                   ),
+                                  onTap: () => _saveSelectedModel("yolov8"),
                                 ),
                                 _ModelTile(
-                                  label: "Medium",
+                                  modelId: "backup",
+                                  label: "Запасна YOLOv5",
+                                  selectedModel: _selectedModel,
                                   gradient: const LinearGradient(
                                     colors: [Color(0xFFD9C7FF), Color(0xFF9A7CFF)],
                                   ),
-                                ),
-                                _ModelTile(
-                                  label: "Large",
-                                  gradient: const LinearGradient(
-                                    colors: [Color(0xFFFFDF8E), Color(0xFFFFB94D)],
-                                  ),
+                                  onTap: () => _saveSelectedModel("backup"),
                                 ),
                               ],
                             ),
                           ),
 
-                          const SizedBox(height: 45),
+                          const SizedBox(height: 55),
                         ],
                       ),
                     ),
@@ -367,7 +468,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 }
 
-// ---------------- SMALL COMPONENTS ----------------
+
 
 class _ShortHintBlock extends StatelessWidget {
   final String mainHint;
@@ -381,26 +482,18 @@ class _ShortHintBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const brown = Color(0xFF5E4637);
-
     return Column(
       children: [
         Text(
           mainHint,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 17,
-            color: brown,
-          ),
+          style: const TextStyle(fontSize: 17, color: Colors.white),
         ),
         const SizedBox(height: 5),
         Text(
           subHint,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 15.3,
-            color: brown,
-          ),
+          style: const TextStyle(fontSize: 15.3, color: Color(0xFFD6D6D6)),
         ),
       ],
     );
@@ -412,31 +505,31 @@ class _SmallBrownActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final double size;
 
   const _SmallBrownActionButton({
     required this.gradient,
     required this.icon,
     required this.label,
     required this.onTap,
+    required this.size,
   });
 
   @override
   Widget build(BuildContext context) {
-    const brown = Color(0xFF5E4637);
-
     return GestureDetector(
       onTap: onTap,
       child: Column(
         children: [
           Container(
-            width: 74,
-            height: 74,
+            width: size,
+            height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: gradient,
               boxShadow: [
                 BoxShadow(
-                  color: gradient.colors.last.withOpacity(0.18),
+                  color: gradient.colors.last.withOpacity(0.28),
                   blurRadius: 20,
                   offset: const Offset(0, 7),
                 ),
@@ -445,8 +538,8 @@ class _SmallBrownActionButton extends StatelessWidget {
             child: Center(
               child: Icon(
                 icon,
-                size: 36,
-                color: const Color.fromARGB(255, 231, 226, 221),
+                size: size * 0.45,
+                color: const Color(0xFFE7E2DD),
               ),
             ),
           ),
@@ -455,7 +548,7 @@ class _SmallBrownActionButton extends StatelessWidget {
             label,
             style: const TextStyle(
               fontSize: 15.5,
-              color: brown,
+              color: Colors.white,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -465,70 +558,96 @@ class _SmallBrownActionButton extends StatelessWidget {
   }
 }
 
-
-
 class _ModelTile extends StatelessWidget {
+  final String modelId;
   final String label;
   final Gradient gradient;
+  final String selectedModel;
+  final VoidCallback onTap;
 
   const _ModelTile({
+    required this.modelId,
     required this.label,
     required this.gradient,
+    required this.selectedModel,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    const brown = Color(0xFF5E4637);
+    final bool isSelected = selectedModel == modelId;
 
-    return Stack(
-      children: [
-        Container(
-          width: 120,
-          height: 130,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            gradient: gradient,
-            boxShadow: [
-              BoxShadow(
-                color: gradient.colors.last.withOpacity(0.22),
-                blurRadius: 16,
-                offset: const Offset(0, 7),
-              ),
-            ],
-          ),
-        ),
-        Opacity(
-          opacity: 0.35,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(26),
-            child: Image.asset(
-              'lib/screens/images/square_background/firework.png',
-              fit: BoxFit.cover,
-              width: 120,
-              height: 130,
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOut,
+        width: 120,
+        height: 130,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: gradient,
+          boxShadow: [
+            BoxShadow(
+              color: gradient.colors.last.withOpacity(0.28),
+              blurRadius: isSelected ? 24 : 14,
+              offset: const Offset(0, 6),
             ),
-          ),
+          ],
+          border: isSelected ? Border.all(color: Colors.white, width: 3) : null,
         ),
-        SizedBox(
-          width: 120,
-          height: 130,
-          child: Center(
-            child: Text(
-              'YOLO $label',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                fontFamily: 'Montserrat',
-                color: brown,
+        child: Stack(
+          children: [
+            Opacity(
+              opacity: 0.25,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(
+                  'lib/screens/images/square_background/firework.png',
+                  fit: BoxFit.cover,
+                  width: 120,
+                  height: 130,
+                ),
               ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.visible,
-              softWrap: true,
             ),
-          ),
+
+            Center(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Montserrat',
+                  color: Colors.white,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+
+            if (isSelected)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: AnimatedScale(
+                  scale: 1,
+                  duration: const Duration(milliseconds: 200),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 18,
+                      color: Colors.green,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

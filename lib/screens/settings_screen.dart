@@ -1,23 +1,64 @@
 import 'package:flutter/material.dart';
-
-class SettingsScreen extends StatelessWidget {
+import 'package:firebase_auth/firebase_auth.dart';
+import '../screens/qa_screen.dart';
+import '../auth/auth_entry_screen.dart';
+import '../auth/account_screen.dart';
+import 'feedback_screen.dart';
+import 'privacy_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
-  void _openUrl(String url) {
-    // TODO: implement URL launch
-    print('Open URL: $url');
-  }
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  User? user;
 
   @override
+  void initState() {
+    super.initState();
+    user = FirebaseAuth.instance.currentUser;
+
+    FirebaseAuth.instance.authStateChanges().listen((u) {
+      setState(() => user = u);
+    });
+  }
+
+  void _showProDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text("Objectify Pro"),
+        content: const Text("Pro-режим поки що в розробці."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("OK"),
+          )
+        ],
+      ),
+    );
+  }
+    Future<void> _openLink(String url) async {
+    final uri = Uri.parse(url);
+
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Не вдалося відкрити посилання")),
+      );
+    }
+  }
+  @override
   Widget build(BuildContext context) {
-    const deepRed = Color(0xFF8B0000);
-    const iconColor = Color.fromARGB(255, 224, 73, 73);
-    const textColor = Colors.black87;
+    const iconColor = Color(0xFF7A2F3A);
 
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Color.fromARGB(255, 224, 73, 73),
+        backgroundColor: iconColor,
         title: const Text(
           'Налаштування',
           style: TextStyle(
@@ -30,29 +71,69 @@ class SettingsScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
           onPressed: () => Navigator.pop(context),
         ),
-        iconTheme: const IconThemeData(color: Colors.white),
         elevation: 0,
       ),
+
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
         children: [
           const _SectionHeader(title: 'Загальні'),
-          _SettingsTile(
-            icon: Icons.language,
+
+          // --------------------------
+          // ОБЛІКОВИЙ ЗАПИС
+          // --------------------------
+          if (user == null)
+            _SettingsTile(
+              icon: Icons.person_outline,
+              iconColor: iconColor,
+              title: 'Обліковий запис',
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AuthEntryScreen()),
+                );
+              },
+            )
+          else
+            _SettingsTile(
+              icon: Icons.person,
+              iconColor: iconColor,
+              title: user!.email ?? "Мій профіль",
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AccountScreen()),
+                );
+              },
+            ),
+
+          // --------------------------
+          // Objectify Pro
+          // --------------------------
+         _SettingsTile(
+            icon: Icons.star_rate_rounded,
             iconColor: iconColor,
-            title: 'Мова',
+            title: 'Objectify Pro',
             onTap: () {
-              // TODO
-              print('Натиснуто на Мова');
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Pro-режим поки що у розробці'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
             },
           ),
-          _SettingsTile(
+
+          
+                  _SettingsTile(
             icon: Icons.question_answer,
             iconColor: iconColor,
             title: 'Q&A',
             onTap: () {
-              // TODO
-              print('Натиснуто на Q&A');
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const QAScreen()),
+              );
             },
           ),
           _SettingsTile(
@@ -60,64 +141,67 @@ class SettingsScreen extends StatelessWidget {
             iconColor: iconColor,
             title: 'Зворотній зв’язок',
             onTap: () {
-              // TODO
-              print('Натиснуто на Зворотній зв’язок');
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const FeedbackScreen()),
+              );
             },
           ),
+
           const SizedBox(height: 18),
-          const Divider(height: 1, thickness: 1),
+          const Divider(),
           const SizedBox(height: 24),
+
           const _SectionHeader(title: 'Слідкуйте за нами'),
           const SizedBox(height: 12),
+
           _SocialMediaTile(
             iconData: Icons.ondemand_video,
             iconColor: iconColor,
             label: 'YouTube',
-            onTap: () {
-              // TODO
-              print('Відкрити YouTube');
-            },
+            onTap: () => _openLink("https://youtube.com/@objectifydev"),
           ),
           _SocialMediaTile(
             iconData: Icons.music_note,
             iconColor: iconColor,
             label: 'TikTok',
-            onTap: () {
-              // TODO
-              print('Відкрити TikTok');
-            },
+            onTap: () => _openLink("https://www.tiktok.com/@objectify"),
           ),
           _SocialMediaTile(
             iconData: Icons.camera_alt,
             iconColor: iconColor,
             label: 'Instagram',
-            onTap: () {
-              // TODO
-              print('Відкрити Instagram');
-            },
+            onTap: () => _openLink("https://instagram.com/objectify.dev"),
           ),
           _SocialMediaTile(
             iconData: Icons.share,
             iconColor: iconColor,
             label: 'Запросити друзів',
             onTap: () {
-              // TODO
-              print('Запросити друзів');
+              Share.share(
+                "Спробуй Objectify! Мобільний аналіз фото з YOLO. Завантажуй тут: https://objectify.app",
+                subject: "Objectify — спробуй!",
+              );
             },
           ),
+
           const SizedBox(height: 18),
-          const Divider(height: 1, thickness: 1),
+          const Divider(),
           const SizedBox(height: 24),
+
           const _SectionHeader(title: 'Інше'),
-          _SettingsTile(
+         _SettingsTile(
             icon: Icons.privacy_tip_outlined,
             iconColor: iconColor,
             title: 'Конфіденційність і умови',
             onTap: () {
-              // TODO
-              print('Натиснуто на Конфіденційність і умови');
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PrivacyScreen()),
+              );
             },
           ),
+
           const ListTile(
             title: Text(
               'Версія додатку',
@@ -133,6 +217,10 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 }
+
+// ---------------------
+// Допоміжні віджети
+// ---------------------
 
 class _SectionHeader extends StatelessWidget {
   final String title;
@@ -181,10 +269,7 @@ class _SettingsTile extends StatelessWidget {
             const SizedBox(width: 16),
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 16,
-                color: Colors.black87,
-              ),
+              style: const TextStyle(fontSize: 16, color: Colors.black87),
             ),
           ],
         ),
@@ -219,10 +304,7 @@ class _SocialMediaTile extends StatelessWidget {
             const SizedBox(width: 14),
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 15,
-                color: Colors.black87,
-              ),
+              style: const TextStyle(fontSize: 15, color: Colors.black87),
             ),
           ],
         ),
